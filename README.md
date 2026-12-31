@@ -60,7 +60,7 @@
 
 1. יוצרים ב-[Google Cloud](https://console.cloud.google.com/) מפתח ל-Weather API.
 2. מגבילים את המפתח לכתובת האתר שלכם ול-Weather API בלבד. המפתח גלוי לכל מי שפותח את האתר.
-3. מדביקים אותו ב-`index.html`, בשורה של `google-weather-key`, בין המירכאות של `content=""`.
+3. מדביקים אותו ב-`index.html`, בשורה של `google-weather-key`, בין המירכאות הריקות.
 
 ## קרדיטים
 
