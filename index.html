@@ -98,7 +98,6 @@ const dm=s=>`${+s.slice(8)} ב${MN[mon(s)-1]}`,full=s=>`${dm(s)} ${s.slice(0,4)}
 const ix=s=>{const m=mon(s);return Math.round((Date.UTC(m>=9?2023:2024,m-1,+s.slice(8))-Date.UTC(2023,8,1))/864e5)};
 const ixd=i=>{const d=new Date(Date.UTC(2023,8,1+i));return`${d.getUTCDate()} ב${MN[d.getUTCMonth()]}`};
 const today=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return`${p.year}-${p.month}-${p.day}`}; // לפי שעון ישראל
-const slot=()=>today()+(+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jerusalem',hour:'numeric',hourCycle:'h23'}).format(new Date())<12?' 00':' 12');
 const END=303;let S={},ys=[],done=[],avg=[],mavg={},tavg=0,cur;
 function calc(){
   S={};ys=Object.keys(D.seasons).map(Number).sort((a,b)=>a-b);
@@ -191,11 +190,9 @@ function parse(buf){
 const lib=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=XL;s.onload=ok;s.onerror=no;document.head.append(s)});
 const day=s=>s.split('-').reverse().join('.');
 function use(n){D=n;calc();pickHash();render();try{localStorage.setItem('lehavim-precipitation',JSON.stringify(D))}catch{}}
-let okDay='',tried='';
 async function live(){
-  tried=slot();
   $('again').disabled=true;$('state').textContent='בודק עדכונים בגיליון…';
-  try{const r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/export?format=xlsx`,{cache:'no-store'});if(!r.ok)throw 0;const b=await r.arrayBuffer();await lib();use(parse(b));okDay=D.asof;
+  try{const r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/export?format=xlsx`,{cache:'no-store'});if(!r.ok)throw 0;const b=await r.arrayBuffer();await lib();use(parse(b));
     $('state').textContent=`מחובר לגיליון, עודכן ב־${new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}`;$('filebox').hidden=true;$('again').hidden=false}
   catch{$('state').textContent=`נתונים נכון ל־${day(D.asof)}`;$('filebox').hidden=false;$('again').hidden=/claude/.test(location.hostname)}
   $('again').disabled=false}
@@ -205,9 +202,6 @@ $('src').href=`https://docs.google.com/spreadsheets/d/${SHEET}/edit`;
 try{const o=JSON.parse(localStorage.getItem('lehavim-precipitation')||localStorage.getItem('lehavim-rain'));if(o?.seasons&&o.asof>D.asof)D=o}catch{}
 calc();pickHash();render();const ro=new ResizeObserver(()=>{show(null);draw()});ro.observe($('svg'));
 live();
-// בחצות לפי שעון ישראל היום מתחלף והנתונים נטענים מחדש. אם הטעינה נכשלה, ניסיון נוסף ב־12:00 בצהריים.
-const daily=()=>{if(okDay!==today()&&tried!==slot())live()};
-setInterval(daily,3e4);document.addEventListener('visibilitychange',daily);
 }
 {
 // גשם ברקע: טפטוף בראש העמוד, מתחזק עם המיקום בעמוד ומאיץ בזמן גלילה
