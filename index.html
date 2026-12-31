@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lehavim Precipitation Records</title>
+<meta name="claude:search" content="אפליקציית משקעים בעברית: כמויות הגשם בלהבים לפי יום, חודש ועונה מאז 2014. בוחרים עונה ומשווים אותה לממוצע ולשאר העונות בגרף מצטבר, בעמודות חודשיות, בטבלה צבעונית וברשימת ימי הגשם. Precipitation tracker, precipitation log, weather dashboard in Hebrew, slate blue-grey with animated precipitation that gets heavier as you scroll.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--sky:#40566b;--bg:#26343f;--ink:#f4f8fb;--soft:#c6d3de;--precipitation:#9bd3ff;--on:#0e1c28;--line:#4a5f72;--ghost:#8499ac;--skyink:#d3dee7}
+html{background:#2f4152}
+#drops{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;background:linear-gradient(#4a6177,#2f4152 55%,#22303d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.top b{font-size:20px}
+.pick{display:flex;gap:6px;align-items:center}
+button,select,.file{font:inherit;color:inherit;min-height:44px;border:0;border-radius:8px;cursor:pointer}
+.pick button,.pick select{background:var(--bg);padding:0 14px;font-size:16px}
+.pick button{min-width:44px;font-size:20px}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--precipitation);outline-offset:2px}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.08;margin:28px 0 22px;font-weight:700;max-width:22ch;text-wrap:balance}
+h2{font-size:26px;line-height:1.2;margin:0 0 4px}h2+p{margin:0 0 18px;color:var(--soft)}
+h3{font-size:17px;margin:0 0 6px;display:flex;justify-content:space-between}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 18px}
+.kpi dt{color:var(--skyink);font-size:15px}.kpi dd{margin:0;font-size:30px;font-weight:700;line-height:1.2}.kpi small{display:block;font-size:14px;font-weight:400;color:var(--skyink)}
+#plot{position:relative}#plot svg{display:block;width:100%;height:clamp(270px,40vh,400px);direction:ltr;touch-action:pan-y}
+#plot text{font-size:13px;fill:var(--skyink)}#plot .big{font-size:15px;font-weight:700;fill:var(--ink)}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--bg);border-radius:8px;padding:8px 12px;font-size:14px;line-height:1.45;width:170px}#tip b{font-size:18px}#tip[hidden]{display:none}
+.status{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:14px;color:var(--skyink);margin-top:8px}
+.status a{color:inherit;padding:11px 0}.status button,.file{background:none;text-decoration:underline;padding:0;display:inline-flex;align-items:center}
+.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid var(--precipitation)}[hidden]{display:none!important}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,5vw,72px)}
+.row{display:grid;white-space:nowrap;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:38px;padding:0;background:none;text-align:start}
+button.row{min-height:44px;border-radius:6px}button.row:hover{background:var(--line)}button.row[aria-pressed=true]{font-weight:700}
+.bar{position:relative;height:20px;margin-inline-end:78px;display:block}
+.bar i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--precipitation);border-radius:4px 0 0 4px}
+.others i{background:var(--ghost)}.others [aria-pressed=true] i{background:var(--precipitation)}
+.bar u{position:absolute;inset-block:-5px;width:2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+.bar span{position:absolute;top:-2px;padding-inline-start:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.deep{background:rgb(20 31 41/.34)}
+.days{columns:4 230px;column-gap:40px}.days section{margin:0 0 24px}.days h3{break-after:avoid}
+.d{display:grid;grid-template-columns:84px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:15px;min-height:28px}
+.d i{height:8px;background:var(--precipitation);border-radius:4px 0 0 4px}.d span:last-child{font-variant-numeric:tabular-nums;font-weight:500}
+.scroll{overflow-x:auto}table{border-collapse:separate;border-spacing:2px;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:500;font-size:14px;padding:8px 6px;color:var(--soft)}td{text-align:center;padding:9px 6px;border-radius:4px}.name{text-align:start;white-space:nowrap;color:var(--ink)}td.sum{font-weight:700}
+.rec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:0}.rec dd{margin:0;font-size:34px;font-weight:700;line-height:1.15}.rec small{display:block;font-size:15px;font-weight:400;color:var(--soft)}
+#wet{position:fixed;z-index:5;bottom:max(16px,env(safe-area-inset-bottom));inset-inline-end:16px;display:flex;gap:10px;align-items:center;min-height:48px;padding:0 18px;border-radius:24px;background:var(--precipitation);color:var(--on);font-weight:500;box-shadow:0 4px 16px rgb(10 20 30/.45)}#wet:hover{background:#c3e4ff}#wet:focus-visible{outline-color:var(--ink)}
+footer .in{padding-bottom:56px}footer{color:var(--soft);font-size:15px}footer p{max-width:70ch;margin:0 0 8px}
+@media(min-width:761px){#months .row{min-height:57px}}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.kpi,.rec{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi dd{font-size:26px}}
+@media(max-width:600px){table{font-size:14px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--bg)}}
+</style>
+</head>
+<body>
+<canvas id="drops" aria-hidden="true"></canvas>
+<header class="band"><div class="in">
+<div class="top"><b lang="en" dir="ltr">Lehavim Precipitation Records</b><div class="pick"><button id="older" aria-label="העונה הקודמת">›</button><select id="season" aria-label="בחירת עונה"></select><button id="newer" aria-label="העונה הבאה">‹</button></div></div>
+<h1 id="head"></h1>
+<dl class="kpi" id="kpi"></dl>
+<div id="plot"><svg id="svg" tabindex="0" role="img"></svg><div id="tip" hidden></div></div>
+<div class="status"><span id="state" role="status"></span><button id="again">רענון</button><label class="file" id="filebox">טעינת קובץ מעודכן (xlsx)<input type="file" id="file" accept=".xlsx"></label><a id="src" target="_blank" rel="noopener">פתיחת הגיליון</a></div>
+</div></header>
+<main>
+<div class="band"><div class="in two">
+<section><h2>לפי חודשים</h2><p>מ״מ בעונה שנבחרה. הקו הדק מסמן את הממוצע החודשי.</p><div id="months"></div></section>
+<section><h2>כל העונות</h2><p>לחיצה על עונה מציגה אותה בכל העמוד. הקו הדק: ממוצע העונות שהסתיימו.</p><div id="seasons" class="others"></div></section>
+</div></div>
+<div class="band deep"><div class="in"><h2>ימי הגשם</h2><p id="daysub"></p><div class="days" id="days"></div></div></div>
+<div class="band"><div class="in"><h2>חודש מול חודש</h2><p>מ״מ בכל חודש. ככל שהכחול חזק יותר, ירד יותר גשם.</p><div class="scroll" tabindex="0" role="region" aria-label="טבלת חודשים ועונות"><table id="heat"></table></div></div></div>
+<div class="band deep"><div class="in"><h2>שיאים מאז 2014</h2><p>מתוך כל המדידות בגיליון.</p><dl class="rec" id="rec"></dl></div></div>
+</main>
+<footer class="band"><div class="in"><p>עונה נמשכת מספטמבר עד אוגוסט. הממוצעים מחושבים מהמדידות היומיות של העונות שהסתיימו בלבד.</p><p id="fixes"></p></div></footer>
+<button id="wet"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor"/></svg><span>עצירת הגשם</span></button>
+<script>
+{
+const SHEET='1oOVGsHKALMXCEpNWQBgYcqQBIk_Ws__T',XL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+// עותק שמור: עונה -> [תאריך, מ"מ]. מוחלף בנתונים חיים כשיש גישה לגיליון.
+let D={"asof":"2026-12-31","seasons":{
+"2014":[["2014-10-17",3],["2014-10-30",5],["2014-10-31",14],["2014-11-03",20],["2014-11-04",16],["2014-11-16",10],["2014-11-21",4],["2014-11-22",1],["2014-11-23",14],["2014-11-26",4],["2014-11-27",2],["2014-12-12",2],["2014-12-13",2],["2014-12-14",1],["2015-01-03",18],["2015-01-07",38],["2015-01-08",40],["2015-01-09",13],["2015-01-16",1],["2015-02-15",11],["2015-02-17",3],["2015-02-18",15],["2015-02-19",15],["2015-02-20",50],["2015-03-03",1],["2015-03-12",3],["2015-03-25",5],["2015-03-31",1],["2015-04-11",14],["2015-04-12",4]],
+"2015":[["2015-10-06",2],["2015-10-07",2],["2015-10-08",1],["2015-10-25",4],["2015-10-26",5],["2015-10-27",7],["2015-11-06",2],["2015-11-07",1],["2015-11-09",11],["2015-11-16",9],["2015-11-30",1],["2015-12-13",24],["2015-12-14",4],["2015-12-29",4],["2015-12-30",2],["2015-12-31",42],["2016-01-01",24],["2016-01-02",8],["2016-01-03",11],["2016-01-08",10],["2016-01-20",2],["2016-01-22",2],["2016-01-23",15],["2016-01-24",24],["2016-01-25",34],["2016-01-26",14],["2016-02-06",8],["2016-02-07",13],["2016-02-10",16],["2016-02-21",40],["2016-02-22",14],["2016-02-23",1],["2016-03-02",1],["2016-03-15",4],["2016-03-16",4],["2016-03-26",1],["2016-03-28",2],["2016-04-10",1],["2016-04-12",1],["2016-04-13",2]],
+"2016":[["2016-10-27",1],["2016-11-01",1],["2016-11-02",1],["2016-12-13",24],["2016-12-14",20],["2016-12-16",1],["2016-12-18",10],["2016-12-24",3],["2016-12-26",2],["2016-12-27",13],["2017-01-14",8],["2017-01-26",22],["2017-01-27",32],["2017-01-28",12],["2017-01-31",24],["2017-02-11",10],["2017-02-12",8],["2017-02-13",20],["2017-02-14",5],["2017-02-15",11],["2017-02-16",8],["2017-04-02",2],["2017-04-12",4]],
+"2017":[["2017-11-21",8],["2017-11-22",1],["2017-11-26",1],["2017-12-05",1],["2017-12-06",16],["2017-12-26",2],["2018-01-01",30],["2018-01-05",60],["2018-01-06",2],["2018-01-14",20],["2018-01-19",20],["2018-01-26",5],["2018-01-27",16],["2018-01-29",5],["2018-02-12",8],["2018-02-13",8],["2018-02-16",8],["2018-02-17",10],["2018-02-21",3],["2018-02-25",3],["2018-02-26",8],["2018-03-30",6],["2018-04-22",1],["2018-04-25",15]],
+"2018":[["2018-09-08",1],["2018-10-26",15],["2018-11-05",11],["2018-11-23",34],["2018-12-13",2],["2018-12-19",10],["2018-12-20",5],["2018-12-27",1],["2018-12-28",12],["2018-12-29",2],["2018-12-30",6],["2019-01-08",3],["2019-01-09",1],["2019-02-06",22],["2019-02-07",3],["2019-02-10",3],["2019-02-28",9],["2019-03-01",1],["2019-03-05",6],["2019-03-14",2],["2019-03-16",5],["2019-03-24",10],["2019-03-25",1],["2019-03-29",2],["2019-04-15",1],["2019-04-20",5]],
+"2019":[["2019-10-26",6],["2019-11-16",6],["2019-12-02",10],["2019-12-06",2],["2019-12-08",9],["2019-12-09",12],["2019-12-15",0.5],["2019-12-27",19],["2020-01-04",37],["2020-01-09",5],["2020-01-10",12],["2020-01-11",3],["2020-01-17",20],["2020-01-18",6],["2020-01-19",1],["2020-01-20",16],["2020-01-21",19],["2020-01-22",4],["2020-01-23",10],["2020-01-24",5],["2020-01-28",1],["2020-01-29",0.5],["2020-02-07",2],["2020-02-08",15],["2020-02-09",2],["2020-02-10",6],["2020-02-16",1],["2020-02-19",25],["2020-02-21",2],["2020-02-24",7],["2020-02-25",3],["2020-03-01",7],["2020-03-02",1],["2020-03-06",16],["2020-03-12",16],["2020-03-13",30],["2020-03-14",0.5],["2020-03-17",22],["2020-03-18",2],["2020-03-19",3],["2020-03-20",15],["2020-03-21",7],["2020-04-10",9],["2020-04-11",1.5],["2020-05-05",4],["2020-05-24",1]],
+"2020":[["2020-11-05",21],["2020-11-15",15],["2020-11-16",1],["2020-11-26",5],["2020-12-05",8],["2020-12-14",0.5],["2020-12-16",17],["2020-12-17",11],["2020-12-23",2],["2021-01-15",11],["2021-01-18",0.5],["2021-01-19",5],["2021-01-20",30],["2021-01-21",1],["2021-01-28",1],["2021-01-29",3],["2021-02-04",14.5],["2021-02-05",7],["2021-02-06",1],["2021-02-16",7],["2021-02-17",26],["2021-02-18",9],["2021-02-19",5],["2021-03-03",1],["2021-03-04",3.5],["2021-03-12",1],["2021-03-25",2],["2021-03-26",6]],
+"2021":[["2021-09-24",4.5],["2021-11-20",3],["2021-11-21",2],["2021-12-01",8],["2021-12-15",1],["2021-12-17",15],["2021-12-20",1],["2021-12-22",1],["2021-12-23",6],["2021-12-31",8],["2022-01-01",1],["2022-01-02",12],["2022-01-03",2],["2022-01-13",9],["2022-01-14",4],["2022-01-15",14],["2022-01-16",10],["2022-01-17",0.5],["2022-01-19",14.5],["2022-01-23",3],["2022-01-24",5],["2022-01-26",17],["2022-01-27",10],["2022-01-28",2],["2022-01-31",1],["2022-02-04",28],["2022-02-05",1],["2022-02-10",7],["2022-02-19",4],["2022-02-20",0.5],["2022-02-24",1],["2022-02-25",4],["2022-02-26",3],["2022-03-03",1],["2022-03-11",12],["2022-03-12",3],["2022-03-13",1],["2022-03-14",8],["2022-03-23",2],["2022-03-25",9],["2022-03-26",4]],
+"2022":[["2022-10-20",3],["2022-11-08",5],["2022-11-24",3],["2022-11-25",1],["2022-11-26",1],["2022-11-28",3],["2022-12-06",1.5],["2022-12-23",0.5],["2022-12-24",4],["2022-12-25",16],["2022-12-26",43],["2023-01-08",2.25],["2023-01-09",3],["2023-01-31",12],["2023-02-01",7],["2023-02-02",2],["2023-02-03",0.5],["2023-02-04",1],["2023-02-06",3.5],["2023-02-07",24],["2023-02-08",21],["2023-02-09",1],["2023-02-11",1],["2023-02-12",1],["2023-02-14",2],["2023-02-15",5],["2023-03-13",9],["2023-03-14",20],["2023-03-15",1],["2023-03-18",7],["2023-03-19",37],["2023-03-20",24],["2023-03-25",1],["2023-03-26",1],["2023-03-30",2],["2023-04-10",7],["2023-04-12",26],["2023-05-30",2],["2023-06-03",0.5],["2023-06-09",1],["2023-06-13",2]],
+"2023":[["2023-09-14",1],["2023-10-02",1],["2023-10-09",2],["2023-11-15",5],["2023-11-19",14],["2023-11-20",1],["2023-11-27",5],["2023-11-29",1],["2023-12-05",8],["2023-12-12",10],["2023-12-13",14],["2024-01-02",3],["2024-01-10",6],["2024-01-11",4],["2024-01-14",2],["2024-01-23",20],["2024-01-24",0.5],["2024-01-25",2],["2024-01-26",18],["2024-01-27",18],["2024-01-28",5],["2024-02-02",8],["2024-02-05",2],["2024-02-06",0.5],["2024-02-18",11],["2024-02-19",1],["2024-02-24",1],["2024-02-27",4],["2024-03-04",0.5],["2024-03-08",4.5],["2024-03-18",5],["2024-04-10",7],["2024-05-06",2.5]],
+"2024":[["2024-09-22",1],["2024-11-03",3],["2024-11-18",10],["2024-11-24",3],["2024-11-25",6],["2024-12-13",3],["2024-12-19",0.75],["2024-12-30",3],["2024-12-31",25],["2025-01-05",1],["2025-01-11",2],["2025-01-22",2.5],["2025-01-23",3.5],["2025-01-31",2],["2025-02-06",25],["2025-02-07",1],["2025-02-09",2],["2025-02-12",4],["2025-02-19",3],["2025-02-20",7],["2025-02-21",6],["2025-02-22",6],["2025-02-23",1],["2025-02-28",4],["2025-03-07",13],["2025-03-20",8],["2025-03-21",5],["2025-03-28",1],["2025-04-13",2],["2025-05-05",14]],
+"2025":[["2025-11-14",14],["2025-11-15",11],["2025-11-25",17],["2025-12-09",8],["2025-12-10",12],["2025-12-11",34],["2025-12-12",1],["2025-12-15",14],["2025-12-16",8.5],["2025-12-27",39],["2025-12-28",6],["2025-12-29",23],["2025-12-30",1],["2026-01-01",11],["2026-01-09",16],["2026-01-12",6],["2026-01-13",25],["2026-01-28",2],["2026-02-03",9],["2026-02-23",9],["2026-02-26",3],["2026-03-14",1],["2026-03-18",2],["2026-03-19",1],["2026-03-20",2],["2026-03-21",13.5],["2026-03-25",25],["2026-03-26",10],["2026-03-29",3],["2026-04-01",4],["2026-04-02",3],["2026-04-07",3],["2026-04-08",3],["2026-04-17",1]],
+"2026":[["2026-11-07",1.5],["2026-11-08",12.5],["2026-11-09",1],["2026-12-03",24.5],["2026-12-04",7],["2026-12-05",11.5],["2026-12-06",3],["2026-12-07",9],["2026-12-08",19],["2026-12-09",5.5],["2026-12-10",24],["2026-12-11",0.5],["2026-12-15",5],["2026-12-17",20],["2026-12-18",8.5],["2026-12-29",0.5],["2026-12-30",7.5],["2026-12-31",1.5]]},"fixes":[["2016-12-31","2015-12-31"],["2022-12-31","2021-12-31"],["2025-04-01","2026-04-01"]]};
+const $=i=>document.getElementById(i),MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'],ORD=[9,10,11,12,1,2,3,4,5,6],WD=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const f=(n,k=2)=>n.toLocaleString('he-IL',{maximumFractionDigits:k}),nm=y=>`\u2066${y}–${+y+1}\u2069`,mon=s=>+s.slice(5,7),sum=r=>r.reduce((a,x)=>a+x[1],0);
+const utc=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
+const dm=s=>`${+s.slice(8)} ב${MN[mon(s)-1]}`,full=s=>`${dm(s)} ${s.slice(0,4)}`;
+const ix=s=>{const m=mon(s);return Math.round((Date.UTC(m>=9?2023:2024,m-1,+s.slice(8))-Date.UTC(2023,8,1))/864e5)};
+const ixd=i=>{const d=new Date(Date.UTC(2023,8,1+i));return`${d.getUTCDate()} ב${MN[d.getUTCMonth()]}`};
+const today=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return`${p.year}-${p.month}-${p.day}`}; // לפי שעון ישראל
+const slot=()=>today()+(+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jerusalem',hour:'numeric',hourCycle:'h23'}).format(new Date())<12?' 00':' 12');
+const END=303;let S={},ys=[],done=[],avg=[],mavg={},tavg=0,cur;
+function calc(){
+  S={};ys=Object.keys(D.seasons).map(Number).sort((a,b)=>a-b);
+  for(const y of ys){const r=D.seasons[y],c=Array(END+1).fill(0),mo={};
+    for(const x of r){c[Math.min(END,ix(x[0]))]+=x[1];mo[mon(x[0])]=(mo[mon(x[0])]||0)+x[1]}
+    for(let i=1;i<=END;i++)c[i]+=c[i-1];
+    const over=D.asof>=`${y+1}-07-01`;S[y]={r,c,mo,t:sum(r),over,to:over?END:Math.max(ix(D.asof),r.length?ix(r[r.length-1][0]):0)}}
+  done=ys.filter(y=>S[y].over);const n=done.length;
+  avg=Array.from({length:END+1},(_,i)=>done.reduce((a,y)=>a+S[y].c[i],0)/n);tavg=avg[END];
+  for(const m of ORD)mavg[m]=done.reduce((a,y)=>a+(S[y].mo[m]||0),0)/n;
+}
+function pickHash(){const m=/^#s-(\d{4})$/.exec(location.hash);cur=m&&S[m[1]]?+m[1]:ys[ys.length-1]}
+function render(){
+  const s=S[cur],base=s.over?tavg:avg[s.to],k=s.t/base,pc=Math.round(Math.abs(k-1)*100);
+  const cmp=pc<3?'קרוב לממוצע':k>=1.75?`פי\u00a0${f(k,1)} מהממוצע`:`${pc}% ${k>1?'מעל':'מתחת ל'}${k>1?' ה':''}ממוצע`;
+  $('head').textContent=s.over?`בעונת ${nm(cur)} ירדו ${f(s.t)} מ״מ, ${cmp}`:`${f(s.t)} מ״מ מתחילת העונה, ${cmp}${pc<3?'':' לתאריך הזה'}`;
+  $('season').innerHTML=[...ys].reverse().map(y=>`<option value="${y}"${y===cur?' selected':''}>עונת ${nm(y)}</option>`).join('');
+  const i=ys.indexOf(cur);$('older').disabled=i<1;$('newer').disabled=i===ys.length-1;
+  const mx=s.r.reduce((a,x)=>x[1]>a[1]?x:a),wm=Object.entries(s.mo).reduce((a,x)=>x[1]>a[1]?x:a);
+  const rank=ys.filter(y=>(s.over?S[y].over:true)&&S[y].c[s.to]>s.t).length+1,of=s.over?done.length:ys.length;
+  $('kpi').innerHTML=[[s.over?'ממוצע לעונה':`ממוצע עד ${ixd(s.to)}`,f(base,0),'מ״מ'],['ימי גשם',s.r.length,`הראשון: ${dm(s.r[0][0])}`],['היום הגשום ביותר',f(mx[1]),`מ״מ, ${dm(mx[0])}`],[s.over?'דירוג העונה':'דירוג לתאריך הזה',`${rank} מתוך ${of}`,`החודש הבולט: ${MN[wm[0]-1]}`]].map(a=>`<div><dt>${a[0]}</dt><dd>${a[1]}<small>${a[2]}</small></dd></div>`).join('');
+  const M=Math.max(...ORD.flatMap(m=>[s.mo[m]||0,mavg[m]]));
+  const last=s.over?6:mon(D.asof),li=ORD.indexOf(last);
+  $('months').innerHTML=ORD.map((m,j)=>{const v=s.mo[m]||0,fut=!s.over&&j>li;return`<div class="row"><span>${MN[m-1]}</span><span class="bar"><i style="width:${v/M*100}%"></i><u style="inset-inline-start:${mavg[m]/M*100}%"></u><span style="inset-inline-start:${Math.max(v,mavg[m]*1.0)/M*100}%">${fut?'':f(v)}</span></span></div>`}).join('');
+  const T=Math.max(...ys.map(y=>S[y].t));
+  $('seasons').innerHTML=[...ys].reverse().map(y=>`<button class="row" data-y="${y}" aria-pressed="${y===cur}"><span>${nm(y)}</span><span class="bar"><i style="width:${S[y].t/T*100}%"></i><u style="inset-inline-start:${tavg/T*100}%"></u><span style="inset-inline-start:${Math.max(S[y].t,tavg)/T*100}%">${f(S[y].t)}${S[y].over?'':' עד כה'}</span></span></button>`).join('');
+  $('daysub').textContent=`${s.r.length} ימים בעונת ${nm(cur)}, במ״מ.`;
+  $('days').innerHTML=ORD.concat(7,8).filter(m=>s.mo[m]).map(m=>`<section><h3><span>${MN[m-1]}</span><span>${f(s.mo[m])} מ״מ</span></h3>${s.r.filter(x=>mon(x[0])===m).map(x=>`<div class="d"><span>${+x[0].slice(8)}.${m} יום ${WD[new Date(utc(x[0])).getUTCDay()]}</span><i style="width:${x[1]/mx[1]*100}%"></i><span>${f(x[1])}</span></div>`).join('')}</section>`).join('');
+  const H=Math.max(...ys.flatMap(y=>Object.values(S[y].mo)));
+  const cell=v=>{const p=v/H*100;return v?`<td style="background:color-mix(in srgb,var(--precipitation) ${p}%,var(--bg));color:var(--${p>45?'on':'ink'})">${f(v,1)}</td>`:'<td></td>'};
+  $('heat').innerHTML=`<thead><tr><th class="name">עונה</th>${ORD.map(m=>`<th>${MN[m-1]}</th>`).join('')}<th>סה״כ</th></tr></thead><tbody>${[...ys].reverse().map(y=>`<tr><th class="name">${nm(y)}</th>${ORD.map(m=>cell(S[y].mo[m]||0)).join('')}<td class="sum">${f(S[y].t)}</td></tr>`).join('')}<tr><th class="name">ממוצע</th>${ORD.map(m=>`<td>${f(mavg[m],1)}</td>`).join('')}<td class="sum">${f(tavg,1)}</td></tr></tbody>`;
+  const all=ys.flatMap(y=>S[y].r),bd=all.reduce((a,x)=>x[1]>a[1]?x:a);let bm=[0],run=1,br=[1,all[0][0]];
+  for(const y of ys)for(const m in S[y].mo)if(S[y].mo[m]>bm[0])bm=[S[y].mo[m],m,m>=9?y:y+1];
+  for(let j=1;j<all.length;j++){run=utc(all[j][0])-utc(all[j-1][0])===864e5?run+1:1;if(run>br[0])br=[run,all[j][0]]}
+  const bs=ys.reduce((a,y)=>S[y].t>S[a].t?y:a);
+  $('rec').innerHTML=[['היום הגשום ביותר',f(bd[1])+' מ״מ',full(bd[0])],['החודש הגשום ביותר',f(bm[0])+' מ״מ',`${MN[bm[1]-1]} ${bm[2]}`],['העונה הגשומה ביותר',f(S[bs].t)+' מ״מ',nm(bs)],['רצף ימי הגשם הארוך ביותר',br[0]+' ימים',`הסתיים ב־${full(br[1])}`]].map(a=>`<div><dt>${a[0]}</dt><dd>${a[1]}<small>${a[2]}</small></dd></div>`).join('');
+  $('fixes').textContent=D.fixes.length?`תאריכים שנרשמו בגיליון עם שנה שאינה מתאימה לעונה, ותוקנו כאן: ${D.fixes.map(x=>`${x[0].split('-').reverse().join('.')} נקרא כ־${x[1].split('-').reverse().join('.')}`).join('; ')}.`:'';
+  draw();
+}
+let G,hi=null;
+function draw(){
+  const v=$('svg'),w=v.clientWidth,h=v.clientHeight;if(!w||!cur)return;
+  const L=34,R=w<600?14:96,T=18,B=26,mx=Math.ceil(Math.max(...ys.map(y=>S[y].t))/100)*100,X=i=>L+i/END*(w-L-R),Y=n=>h-B-n/mx*(h-T-B),s=S[cur];
+  const path=(c,to)=>{let d=`M${X(0)} ${Y(c[0]).toFixed(1)}`;for(let i=1;i<=to;i++)if(c[i]!==c[i-1]||i===to)d+=`L${X(i-1).toFixed(1)} ${Y(c[i-1]).toFixed(1)}L${X(i).toFixed(1)} ${Y(c[i]).toFixed(1)}`;return d};
+  G={X,w,L,R,Y};let o='';
+  for(let n=0;n<=mx;n+=100)o+=`<line x1="${L}" x2="${w-R}" y1="${Y(n)}" y2="${Y(n)}" stroke="var(--ghost)" opacity=".45"/><text x="${L-6}" y="${Y(n)+4}" text-anchor="end">${n}</text>`;
+  ORD.forEach((m,j)=>{const a=ix(`2023-${String(m).padStart(2,'0')}-01`);if(w>600||j%2)o+=`<text x="${X(a+15)}" y="${h-6}" text-anchor="middle">${MN[m-1]}</text>`});
+  for(const y of ys)if(y!==cur)o+=`<path d="${path(S[y].c,S[y].to)}" fill="none" stroke="var(--ghost)" stroke-width="1.2" opacity=".75"/>`;
+  const p=path(s.c,s.to);
+  o+=`<path d="${p}L${X(s.to)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="var(--precipitation)" opacity=".16"/><path d="${path(avg,END)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 4"/><path d="${p}" fill="none" stroke="var(--precipitation)" stroke-width="3" stroke-linejoin="round"/>`;
+  const ex=X(s.to),ey=Y(s.t),near=s.over&&Math.abs(ey-Y(tavg))<20,side=s.over&&w>=600;
+  o+=`<circle cx="${ex}" cy="${ey}" r="6" fill="var(--precipitation)" stroke="var(--sky)" stroke-width="2"/>`;
+  o+=`<text class="big" x="${side?ex+11:ex-10}" y="${side?ey+5:ey-12}" text-anchor="${side?'start':'end'}">\u2067${f(s.t)} מ״מ\u2069</text>`;
+  if(!near)o+=w>=600?`<text x="${w-R+8}" y="${Y(tavg)+4}">ממוצע ${f(tavg,0)}</text>`:`<text x="${w-R}" y="${Y(tavg)+18}" text-anchor="end">ממוצע ${f(tavg,0)}</text>`;
+  o+=`<line id="hair" y1="${T}" y2="${h-B}" stroke="var(--ink)" visibility="hidden"/>`;
+  v.innerHTML=o;v.setAttribute('aria-label',`גשם מצטבר לאורך עונת ${nm(cur)}: ${f(s.t)} מ״מ, לעומת ממוצע עונתי של ${f(tavg,0)} מ״מ. חיצים ימינה ושמאלה מציגים ערכים לפי תאריך.`);
+}
+function show(i){
+  const t=$('tip'),l=$('hair');if(i===null){t.hidden=true;if(l)l.setAttribute('visibility','hidden');hi=null;return}
+  hi=Math.max(0,Math.min(END,i));const x=G.X(hi),s=S[cur];l.setAttribute('x1',x);l.setAttribute('x2',x);l.setAttribute('visibility','visible');
+  t.innerHTML=`${ixd(hi)}<br>${hi<=s.to?`<b>${f(s.c[hi])} מ״מ</b> במצטבר`:'אין עדיין מדידות'}<br>ממוצע: ${f(avg[hi],0)} מ״מ`;t.hidden=false;t.style.left=Math.max(0,x>G.w/2?x-182:x+12)+'px';
+}
+const go=y=>{history.replaceState(null,'','#s-'+y);cur=+y;show(null);render()};
+$('season').onchange=e=>go(e.target.value);$('older').onclick=()=>go(ys[ys.indexOf(cur)-1]);$('newer').onclick=()=>go(ys[ys.indexOf(cur)+1]);
+$('seasons').onclick=e=>{const b=e.target.closest('button');if(b){const y=b.dataset.y;go(y);$('seasons').querySelector(`[data-y="${y}"]`).focus({preventScroll:true})}};
+$('svg').onpointermove=$('svg').onpointerdown=e=>show(Math.round((e.clientX-$('svg').getBoundingClientRect().left-G.L)/(G.w-G.L-G.R)*END));
+$('svg').onpointerleave=()=>show(null);$('svg').onblur=()=>show(null);
+$('svg').onkeydown=e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();show((hi??S[cur].to)+k*(e.shiftKey?7:1))}};
+addEventListener('hashchange',()=>{pickHash();render()});
+
+// קריאת קובץ הגיליון: לשונית לכל עונה, עמודה A תאריך, עמודה B מ"מ
+function parse(buf){
+  const wb=XLSX.read(buf),seasons={},fixes=[],p=n=>String(n).padStart(2,'0');
+  for(const name of wb.SheetNames){const q=/^\s*(\d{4})\s*-\s*(\d{4})\s*$/.exec(name);if(!q)continue;
+    const y=+q[1],rows=[],ws=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,blankrows:true});let pm=0;
+    for(let i=0;i<ws.length;i++){const a=ws[i]?.[0],b=ws[i]?.[1];
+      if(i&&typeof a==='string'&&a.includes('שנים'))break;
+      const mm=typeof b==='number'?b:typeof b==='string'&&b.trim()?+b:NaN;if(!(mm>0)||a==null)continue;
+      let d,m,yr;
+      if(typeof a==='number'&&a>1000){const t=new Date(Date.UTC(1899,11,30)+Math.floor(a)*864e5);d=t.getUTCDate();m=t.getUTCMonth()+1;yr=t.getUTCFullYear()}
+      else{const t=/^\s*(\d{1,2})[./](\d{1,2})(?:[./]\d{2,4})?\s*$/.exec(String(a));if(!t)continue;d=+t[1];m=+t[2];
+        if(typeof a==='number'&&t[2]==='1'&&(pm===0||pm===9||pm===10))m=10} // 5.10 נשמר כמספר 5.1
+      if(m<1||m>12||d<1||d>31)continue;pm=m;
+      const want=m>=9?y:y+1,iso=`${want}-${p(m)}-${p(d)}`;if(yr&&yr!==want)fixes.push([`${yr}-${p(m)}-${p(d)}`,iso]);
+      rows.push([iso,mm])}
+    if(rows.length)seasons[y]=rows.sort((a,b)=>a[0]<b[0]?-1:1)}
+  if(!Object.keys(seasons).length)throw Error('no seasons');
+  return{asof:today(),seasons,fixes};
+}
+const lib=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=XL;s.onload=ok;s.onerror=no;document.head.append(s)});
+const day=s=>s.split('-').reverse().join('.');
+function use(n){D=n;calc();pickHash();render();try{localStorage.setItem('lehavim-precipitation',JSON.stringify(D))}catch{}}
+let okDay='',tried='';
+async function live(){
+  tried=slot();
+  $('again').disabled=true;$('state').textContent='בודק עדכונים בגיליון…';
+  try{const r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/export?format=xlsx`,{cache:'no-store'});if(!r.ok)throw 0;const b=await r.arrayBuffer();await lib();use(parse(b));okDay=D.asof;
+    $('state').textContent=`מחובר לגיליון, עודכן ב־${new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}`;$('filebox').hidden=true;$('again').hidden=false}
+  catch{$('state').textContent=`נתונים נכון ל־${day(D.asof)}`;$('filebox').hidden=false;$('again').hidden=/claude/.test(location.hostname)}
+  $('again').disabled=false}
+$('again').onclick=live;
+$('file').onchange=async e=>{const x=e.target.files[0];if(!x)return;try{await lib();use(parse(await x.arrayBuffer()));$('state').textContent=`נטען מהקובץ, נכון ל־${day(D.asof)}`}catch{$('state').textContent='לא הצלחתי לקרוא את הקובץ. צריך להוריד את הגיליון בפורמט xlsx.'}e.target.value=''};
+$('src').href=`https://docs.google.com/spreadsheets/d/${SHEET}/edit`;
+try{const o=JSON.parse(localStorage.getItem('lehavim-precipitation')||localStorage.getItem('lehavim-rain'));if(o?.seasons&&o.asof>D.asof)D=o}catch{}
+calc();pickHash();render();const ro=new ResizeObserver(()=>{show(null);draw()});ro.observe($('svg'));
+live();
+// בחצות לפי שעון ישראל היום מתחלף והנתונים נטענים מחדש. אם הטעינה נכשלה, ניסיון נוסף ב־12:00 בצהריים.
+const daily=()=>{if(okDay!==today()&&tried!==slot())live()};
+setInterval(daily,3e4);document.addEventListener('visibilitychange',daily);
+}
+{
+// גשם ברקע: טפטוף בראש העמוד, מתחזק עם המיקום בעמוד ומאיץ בזמן גלילה
+const c=document.getElementById('drops'),g=c.getContext('2d'),btn=document.getElementById('wet'),calm=matchMedia('(prefers-reduced-motion:reduce)');
+let W,H,P=[],raf=0,then=0,push=0,y0=scrollY,on=!calm.matches;
+try{const v=localStorage.getItem('lehavim-drops');if(v)on=v==='on'}catch{}
+const depth=()=>Math.min(1,Math.max(0,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)));
+const size=()=>{const k=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*k;c.height=H*k;g.setTransform(k,0,0,k,0,0);
+  P=Array.from({length:Math.round(Math.min(340,Math.max(150,W*H/3600)))},()=>({x:Math.random()*(W+80),y:Math.random()*H,z:.35+Math.random()*.65}));paint(0)};
+function paint(dt){
+  const d=depth(),n=P.length*Math.min(1,.18+.72*d+push*.25),v=520+420*d+900*push;
+  g.clearRect(0,0,W,H);g.strokeStyle='#cfe8fb';g.lineCap='round';
+  for(let i=0;i<n;i++){const q=P[i],l=(12+16*d+22*push)*q.z;q.y+=v*q.z*dt;q.x-=v*q.z*dt*.14;
+    if(q.y-l>H){q.y=-Math.random()*60;q.x=Math.random()*(W+80)}
+    g.globalAlpha=.12+.24*q.z;g.lineWidth=.6+q.z;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x+l*.14,q.y-l);g.stroke()}
+}
+function tick(t){const dt=Math.min(.05,(t-then)/1000||0);then=t;push*=Math.exp(-dt*2.5);paint(dt);raf=requestAnimationFrame(tick)}
+function sync(){cancelAnimationFrame(raf);raf=0;btn.lastChild.textContent=on?'עצירת הגשם':'הפעלת הגשם';btn.querySelector('path').setAttribute('d',on?'M3 2h4v12H3zM9 2h4v12H9z':'M4 2l10 6-10 6z');if(on&&!document.hidden){then=performance.now();raf=requestAnimationFrame(tick)}else{push=0;paint(0)}}
+addEventListener('scroll',()=>{if(on)push=Math.min(1,push+Math.abs(scrollY-y0)/900);y0=scrollY;if(!on)paint(0)},{passive:true});
+addEventListener('resize',size);document.addEventListener('visibilitychange',sync);
+btn.onclick=()=>{on=!on;try{localStorage.setItem('lehavim-drops',on?'on':'off')}catch{}sync()};
+size();sync();
+}
+</script>
+</body></html>
