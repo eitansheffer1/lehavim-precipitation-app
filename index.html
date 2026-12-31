@@ -2,8 +2,6 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<!-- מפתח Google Weather API: מדביקים בין המירכאות. חובה להגביל אותו ב-Google Cloud לכתובת האתר ול-Weather API -->
-<meta name="google-weather-key" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lehavim Precipitation Records</title>
 <meta name="claude:search" content="אפליקציית משקעים בעברית: כמויות הגשם בלהבים לפי יום, חודש ועונה מאז 2014. בוחרים עונה ומשווים אותה לממוצע ולשאר העונות בגרף מצטבר, בעמודות חודשיות, בטבלה צבעונית וברשימת ימי הגשם. Precipitation tracker, precipitation log, weather dashboard in Hebrew, slate blue-grey with an animated background that follows the current weather in Lehavim.">
@@ -17,7 +15,7 @@ body{margin:0;color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:c
 .band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
 .top b{font-size:20px}
-#wx{margin:14px 0 0;font-size:15px;color:var(--skyink)}#wxs{white-space:nowrap;font-size:13px;margin-inline-start:12px}#wx:not([hidden])+h1{margin-top:14px}
+#wx{margin:14px 0 0;font-size:15px;color:var(--skyink)}#wxs{color:inherit;white-space:nowrap;font-size:13px;margin-inline-start:12px}#wx:not([hidden])+h1{margin-top:14px}
 .pick{display:flex;gap:6px;align-items:center}
 button,select,.file{font:inherit;color:inherit;min-height:44px;border:0;border-radius:8px;cursor:pointer}
 .pick button,.pick select{background:var(--bg);padding:0 14px;font-size:16px}
@@ -50,7 +48,7 @@ button.row{min-height:44px;border-radius:6px}button.row:hover{background:var(--l
 th{font-weight:500;font-size:14px;padding:8px 6px;color:var(--soft)}td{text-align:center;padding:9px 6px;border-radius:4px}.name{text-align:start;white-space:nowrap;color:var(--ink)}td.sum{font-weight:700}
 .rec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:0}.rec dd{margin:0;font-size:34px;font-weight:700;line-height:1.15}.rec small{display:block;font-size:15px;font-weight:400;color:var(--soft)}
 #wet{position:fixed;z-index:5;bottom:max(16px,env(safe-area-inset-bottom));inset-inline-end:16px;display:flex;gap:10px;align-items:center;min-height:48px;padding:0 18px;border-radius:24px;background:var(--precipitation);color:var(--on);font-weight:500;box-shadow:0 4px 16px rgb(10 20 30/.45)}#wet:hover{background:#c3e4ff}#wet:focus-visible{outline-color:var(--ink)}
-footer .in{padding-bottom:56px}footer{color:var(--soft);font-size:15px}footer .credits{margin-top:24px;color:var(--ink);font-size:16px}footer .made{margin-top:20px;font-size:12px}footer p{max-width:70ch;margin:0 0 8px}
+footer .in{padding-bottom:56px}footer{color:var(--soft);font-size:15px}footer .credits{margin-top:24px;color:var(--ink);font-size:16px}footer .made{margin-top:20px;font-size:12px}footer a{color:inherit}footer p{max-width:70ch;margin:0 0 8px}
 @media(min-width:761px){#months .row{min-height:57px}}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.kpi,.rec{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi dd{font-size:26px}}
 @media(max-width:600px){table{font-size:14px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--bg)}}
@@ -60,7 +58,7 @@ footer .in{padding-bottom:56px}footer{color:var(--soft);font-size:15px}footer .c
 <canvas id="drops" aria-hidden="true"></canvas>
 <header class="band"><div class="in">
 <div class="top"><b lang="en" dir="ltr">Lehavim Precipitation Records</b><div class="pick"><button id="older" aria-label="העונה הקודמת">›</button><select id="season" aria-label="בחירת עונה"></select><button id="newer" aria-label="העונה הבאה">‹</button></div></div>
-<p id="wx" hidden><span id="wxt"></span> <span id="wxs" lang="en" translate="no" dir="ltr">Google Maps</span></p>
+<p id="wx" hidden><span id="wxt"></span> <a id="wxs" href="https://www.met.no/en" target="_blank" rel="noopener" lang="en" dir="ltr">MET Norway</a></p>
 <h1 id="head"></h1>
 <dl class="kpi" id="kpi"></dl>
 <div id="plot"><svg id="svg" tabindex="0" role="img"></svg><div id="tip" hidden></div></div>
@@ -75,7 +73,7 @@ footer .in{padding-bottom:56px}footer{color:var(--soft);font-size:15px}footer .c
 <div class="band"><div class="in"><h2>חודש מול חודש</h2><p>מ״מ בכל חודש. ככל שהכחול חזק יותר, ירד יותר גשם.</p><div class="scroll" tabindex="0" role="region" aria-label="טבלת חודשים ועונות"><table id="heat"></table></div></div></div>
 <div class="band deep"><div class="in"><h2>שיאים מאז 2014</h2><p>מתוך כל המדידות בגיליון.</p><dl class="rec" id="rec"></dl></div></div>
 </main>
-<footer class="band"><div class="in"><p>עונה נמשכת מספטמבר עד אוגוסט. הממוצעים מחושבים מהמדידות היומיות של העונות שהסתיימו בלבד.</p><p id="fixes"></p><p class="credits"><b>דן ויעל נועם</b> אספו את הנתונים עד 2026.<br><b>ד״ר ליאת שפר</b> אוספת ומעדכנת את הנתונים מאז 2026.</p><p class="made">האפליקציה נבנתה על ידי איתן שפר</p></div></footer>
+<footer class="band"><div class="in"><p>עונה נמשכת מספטמבר עד אוגוסט. הממוצעים מחושבים מהמדידות היומיות של העונות שהסתיימו בלבד.</p><p id="fixes"></p><p>הטמפרטורה והרקע: תחזית לשעה הנוכחית, מבוססת על נתוני <a href="https://www.met.no/en" target="_blank" rel="noopener" lang="en">MET Norway</a> ברישיון <a href="https://creativecommons.org/licenses/by/4.0/deed.he" target="_blank" rel="noopener" lang="en">CC BY 4.0</a>.</p><p class="credits"><b>דן ויעל נועם</b> אספו את הנתונים עד 2026.<br><b>ד״ר ליאת שפר</b> אוספת ומעדכנת את הנתונים מאז 2026.</p><p class="made">האפליקציה נבנתה על ידי איתן שפר</p></div></footer>
 <button id="wet"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor"/></svg><span>עצירת האנימציה</span></button>
 <script>
 {
@@ -207,15 +205,18 @@ calc();pickHash();render();const ro=new ResizeObserver(()=>{show(null);draw()});
 live();
 }
 {
-// רקע וטמפרטורה לפי מזג האוויר הנוכחי בלהבים (Google Weather API). בלי מפתח או בלי תשובה מוצג הגשם הרגיל.
-const KEY=document.querySelector('meta[name=google-weather-key]').content.trim(),API='https://weather.googleapis.com/v1/currentConditions:lookup?location.latitude=31.373&location.longitude=34.816&unitsSystem=METRIC&languageCode=he&key='+encodeURIComponent(KEY);
-// סוג מזג האוויר של Google -> [עננות 0-1, סוג משקע, עוצמה, רעמים]
-const R=(a,c=1)=>[c,'rain',a],F=(a,b)=>[1,'snow',a,b],T=a=>[1,'rain',a,1];
-const TYPE={CLEAR:[0],MOSTLY_CLEAR:[.2],PARTLY_CLOUDY:[.5],MOSTLY_CLOUDY:[.8],CLOUDY:[1],WINDY:[.5],WIND_AND_RAIN:R(1.2),
-CHANCE_OF_SHOWERS:R(.45,.7),LIGHT_RAIN_SHOWERS:R(.7,.8),SCATTERED_SHOWERS:R(.8,.8),RAIN_SHOWERS:R(1.2),HEAVY_RAIN_SHOWERS:R(1.8),
-LIGHT_RAIN:R(.7),LIGHT_TO_MODERATE_RAIN:R(.9),RAIN:R(1.1),MODERATE_TO_HEAVY_RAIN:R(1.4),HEAVY_RAIN:R(1.7),RAIN_PERIODICALLY_HEAVY:R(1.5),
-CHANCE_OF_SNOW_SHOWERS:F(.4),LIGHT_SNOW_SHOWERS:F(.6),SCATTERED_SNOW_SHOWERS:F(.7),SNOW_SHOWERS:F(1),HEAVY_SNOW_SHOWERS:F(1.5),LIGHT_SNOW:F(.6),LIGHT_TO_MODERATE_SNOW:F(.8),SNOW:F(1),MODERATE_TO_HEAVY_SNOW:F(1.3),HEAVY_SNOW:F(1.6),SNOW_PERIODICALLY_HEAVY:F(1.3),BLOWING_SNOW:F(1.4),SNOWSTORM:F(1.5,1),HEAVY_SNOW_STORM:F(1.8,1),RAIN_AND_SNOW:F(.8),
-HAIL:R(1.5),HAIL_SHOWERS:R(1.3),LIGHT_THUNDERSTORM_RAIN:T(1),SCATTERED_THUNDERSTORMS:T(1.2),THUNDERSHOWER:T(1.4),THUNDERSTORM:T(1.5),HEAVY_THUNDERSTORM:T(1.8)};
+// רקע וטמפרטורה: תחזית MET Norway לשעה הנוכחית בלהבים. בלי תשובה מוצגים עננים בלי גשם, ובלי טמפרטורה.
+const API='https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=31.373&lon=34.816';
+// סמל מזג האוויר -> [תיאור, עננות 0-1, סוג משקע, עוצמה, רעמים]
+const PLAIN={clearsky:['בהיר',0],fair:['בהיר ברובו',.2],partlycloudy:['מעונן חלקית',.5],cloudy:['מעונן',1],fog:['ערפל',.6,'fog']};
+function scene(sym){
+  const b=sym.replace(/_.*/,'');if(PLAIN[b])return PLAIN[b];
+  const m=/^(lights?|heavy)?(rain|sleet|snow)(showers)?(andthunder)?$/.exec(b);if(!m)throw 0;
+  const i=!m[1]?1:m[1]==='heavy'?2:0,t=m[2]==='rain'?(m[3]?['ממטרים קלים','ממטרים','ממטרים חזקים']:['גשם קל','גשם','גשם חזק']):m[2]==='snow'?(m[3]?['ממטרי שלג קלים','ממטרי שלג','ממטרי שלג כבדים']:['שלג קל','שלג','שלג כבד']):['גשם ושלג קלים','גשם ושלג','גשם ושלג כבדים'];
+  return[t[i]+(m[4]?' וסופת רעמים':''),m[3]&&!m[4]?.8:1,m[2]==='rain'?'rain':'snow',[.7,1.1,1.7][i],m[4]?1:0]}
+// האם השמש מעל האופק בלהבים (לסמלים שאינם מציינים יום או לילה)
+function sunUp(ms){const n=ms/864e5-10957.5,k=Math.PI/180,a=(357.529+.98560028*n)*k,l=(280.459+.98564736*n+1.915*Math.sin(a)+.02*Math.sin(2*a))*k,e=23.439*k,dec=Math.asin(Math.sin(e)*Math.sin(l)),h=(280.46062+360.98564737*n+34.816)*k-Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l)),f=31.373*k;
+  return Math.sin(f)*Math.sin(dec)+Math.cos(f)*Math.cos(dec)*Math.cos(h)>-.0145}
 const SKY={clear:['#2f6c9b','#2f5674','#26404f'],part:['#3a6484','#304f66','#253a48'],grey:['#4a6177','#2f4152','#22303d'],fog:['#5a6b79','#43535f','#2f3b45'],storm:['#3a4857','#27333f','#1a242d'],night:['#16263a','#1a2b3c','#152230'],nightgrey:['#263442','#202d39','#18232d']};
 const c=document.getElementById('drops'),g=c.getContext('2d'),btn=document.getElementById('wet'),calm=matchMedia('(prefers-reduced-motion:reduce)'),rnd=(a,b)=>a+Math.random()*(b-a);
 let W,H,P=[],C=[],ST=[],raf=0,then=0,clock=0,push=0,y0=scrollY,on=!calm.matches,wx={cloud:.6,kind:'',amt:0,day:1,wind:8,bolt:0};
@@ -252,13 +253,13 @@ function paint(dt){
 function tick(t){const dt=Math.min(.05,(t-then)/1000||0);then=t;push*=Math.exp(-dt*2.5);paint(dt);raf=requestAnimationFrame(tick)}
 function sync(){cancelAnimationFrame(raf);raf=0;btn.lastChild.textContent=on?'עצירת האנימציה':'הפעלת האנימציה';btn.querySelector('path').setAttribute('d',on?'M3 2h4v12H3zM9 2h4v12H9z':'M4 2l10 6-10 6z');if(on&&!document.hidden){then=performance.now();raf=requestAnimationFrame(tick)}else{push=0;paint(0)}}
 function apply(j){
-  const t=j.weatherCondition.type,dim=/fog|haze|dust|mist|smoke/i.test(t+(j.weatherCondition.iconBaseUri||'')),w=dim?[.6,'fog']:TYPE[t]||[Math.min(1,(j.cloudCover??50)/100)];
-  wx={cloud:w[0],kind:w[1]||'',amt:w[2]||0,bolt:w[3]||0,day:j.isDaytime,wind:j.wind?.speed?.value??8};sky();paint(0);
-  document.getElementById('wxt').textContent=`עכשיו בלהבים: \u2066${Math.round(j.temperature.degrees)}°\u2069, ${j.weatherCondition.description.text}`;document.getElementById('wx').hidden=false}
+  const now=Date.now(),e=j.properties.timeseries.filter(x=>Date.parse(x.time)<=now).pop()||j.properties.timeseries[0];if(Math.abs(now-Date.parse(e.time))>108e5)throw 0;
+  const v=e.data.instant.details,sym=e.data.next_1_hours.summary.symbol_code,w=scene(sym);if(typeof v.air_temperature!=='number')throw 0;
+  wx={cloud:w[1],kind:w[2]||'',amt:w[3]||0,bolt:w[4]||0,day:/_day/.test(sym)||!/_night/.test(sym)&&sunUp(now),wind:(v.wind_speed??2)*3.6};sky();paint(0);
+  document.getElementById('wxt').textContent=`עכשיו בלהבים: \u2066${Math.round(v.air_temperature)}°\u2069, ${w[0]}`;document.getElementById('wx').hidden=false}
 async function weather(){
-  try{if(!KEY)throw 0;const r=await fetch(API,{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;const j=await r.json();
-    if(typeof j.temperature?.degrees!=='number'||!j.weatherCondition?.type||!j.weatherCondition.description?.text)throw 0;apply(j)}
-  catch{document.getElementById('wx').hidden=true;wx={cloud:0,kind:'rain',amt:1.5,day:1,wind:8,bolt:0};c.style.background='';document.documentElement.style.background='';paint(0)}
+  try{const r=await fetch(API,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;apply(await r.json())}
+  catch{document.getElementById('wx').hidden=true;wx={cloud:.8,kind:'',amt:0,day:sunUp(Date.now()),wind:8,bolt:0};sky();paint(0)}
 }
 addEventListener('scroll',()=>{if(on)push=Math.min(1,push+Math.abs(scrollY-y0)/900);y0=scrollY;if(!on)paint(0)},{passive:true});
 addEventListener('resize',size);document.addEventListener('visibilitychange',sync);
